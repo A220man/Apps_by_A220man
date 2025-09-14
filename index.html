@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Motorsport Track Creator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .tab-active {
+            border-bottom-color: #4f46e5;
+            color: #4f46e5;
+        }
+        .modal {
+            display: none; /* Hidden by default */
+        }
+        .modal-content {
+            animation: fadeIn 0.3s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        canvas {
+            touch-action: none;
+        }
+        .track-card {
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        }
+        .track-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2), 0 4px 6px -2px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 flex flex-col min-h-screen items-center justify-center p-4">
+
+    <div class="w-full max-w-5xl mx-auto bg-gray-800 rounded-2xl shadow-2xl p-4 sm:p-6 md:p-8">
+        <header class="text-center mb-6">
+            <h1 class="text-3xl sm:text-4xl font-bold text-white">Motorsport Track Creator</h1>
+            <p class="text-gray-400 mt-2">Design your dream circuit with the tools below.</p>
+        </header>
+
+        <!-- Tabs -->
+        <div class="border-b border-gray-700 mb-6">
+            <nav class="flex flex-wrap -mb-px space-x-6" aria-label="Tabs">
+                <button onclick="changeTab('draw')" id="tab-draw" class="tab-active whitespace-nowrap py-4 px-1 border-b-2 font-medium text-lg transition-colors duration-200">
+                    Drawing Mode
+                </button>
+                <button onclick="changeTab('presets')" id="tab-presets" class="text-gray-400 hover:text-indigo-400 whitespace-nowrap py-4 px-1 border-b-2 border-transparent font-medium text-lg transition-colors duration-200">
+                    Preset Elements
+                </button>
+                <button onclick="changeTab('upload')" id="tab-upload" class="text-gray-400 hover:text-indigo-400 whitespace-nowrap py-4 px-1 border-b-2 border-transparent font-medium text-lg transition-colors duration-200">
+                    Upload Track
+                </button>
+                 <button onclick="changeTab('saved')" id="tab-saved" class="text-gray-400 hover:text-indigo-400 whitespace-nowrap py-4 px-1 border-b-2 border-transparent font-medium text-lg transition-colors duration-200">
+                    Saved Tracks
+                </button>
+            </nav>
+        </div>
+
+        <!-- Content Area -->
+        <main id="content-area">
+            <!-- Drawing Mode -->
+            <div id="draw-mode" class="space-y-4">
+                <p class="text-center text-gray-400">Click and drag (or use your finger) to draw your track layout.</p>
+                <div class="bg-gray-700 rounded-lg overflow-hidden">
+                    <canvas id="draw-canvas" class="w-full h-auto cursor-crosshair"></canvas>
+                </div>
+                <div class="flex flex-wrap justify-center gap-4">
+                    <button onclick="openSaveModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-lg transition-transform duration-200 transform hover:scale-105">Finalize & Save Track</button>
+                    <button id="clear-draw-button" class="bg-gray-600 hover:bg-gray-500 text-white font-bold py-2 px-4 rounded-lg transition-transform duration-200 transform hover:scale-105">Clear</button>
+                </div>
+            </div>
+
+            <!-- Preset Elements Mode -->
+            <div id="presets-mode" class="hidden space-y-4">
+                 <p class="text-center text-gray-400">Add elements, then click to select, drag to move, and use the handle to rotate.</p>
+                 <div class="flex flex-wrap justify-center gap-4 p-4 bg-gray-900/50 rounded-lg">
+                    <button class="preset-btn bg-gray-600 hover:bg-gray-500 p-2 rounded-lg" data-type="straight-h"><svg width="40" height="20" viewBox="0 0 40 20"><line x1="0" y1="10" x2="40" y2="10" stroke="white" stroke-width="3"/></svg><span class="text-xs mt-1 block">Straight</span></button>
+                    <button class="preset-btn bg-gray-600 hover:bg-gray-500 p-2 rounded-lg" data-type="curve-90-right"><svg width="30" height="30" viewBox="-5 -5 40 40"><path d="M0 30 A 30 30 0 0 1 30 0" stroke="white" stroke-width="3" fill="none"/></svg><span class="text-xs mt-1 block">90° Right</span></button>
+                    <button class="preset-btn bg-gray-600 hover:bg-gray-500 p-2 rounded-lg" data-type="curve-90-left"><svg width="30" height="30" viewBox="-5 -5 40 40"><path d="M30 30 A 30 30 0 0 0 0 0" stroke="white" stroke-width="3" fill="none"/></svg><span class="text-xs mt-1 block">90° Left</span></button>
+                    <button class="preset-btn bg-gray-600 hover:bg-gray-500 p-2 rounded-lg" data-type="curve-hairpin"><svg width="30" height="40" viewBox="-5 -5 40 50"><path d="M0 0 V 40 A 15 15 0 0 0 30 40 V 0" stroke="white" stroke-width="3" fill="none"/></svg><span class="text-xs mt-1 block">Hairpin</span></button>
+                    <button class="preset-btn bg-gray-600 hover:bg-gray-500 p-2 rounded-lg" data-type="chicane"><svg width="40" height="20" viewBox="0 0 40 20"><path d="M0 15 Q 10 15 10 10 Q 10 5 20 5 Q 30 5 30 10 Q 30 15 40 15" stroke="white" stroke-width="3" fill="none"/></svg><span class="text-xs mt-1 block">Chicane</span></button>
+                </div>
+                <div class="bg-gray-700 rounded-lg overflow-hidden"><canvas id="presets-canvas" class="cursor-pointer"></canvas></div>
+                <div class="flex flex-wrap justify-center gap-4">
+                    <button onclick="openSaveModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-lg transition-transform duration-200 transform hover:scale-105">Finalize & Save Track</button>
+                    <button id="delete-preset-button" class="hidden bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg transition-transform duration-200 transform hover:scale-105">Delete Selected</button>
+                    <button id="clear-presets-button" class="bg-gray-600 hover:bg-gray-500 text-white font-bold py-2 px-4 rounded-lg transition-transform duration-200 transform hover:scale-105">Clear Track</button>
+                </div>
+            </div>
+
+            <!-- Upload Track Mode -->
+            <div id="upload-mode" class="hidden text-center space-y-4">
+                <p class="text-gray-400">Upload an image of your track design.</p>
+                <div class="flex justify-center items-center">
+                    <label for="track-upload" class="cursor-pointer bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-6 rounded-lg transition-transform duration-200 transform hover:scale-105">Choose Image<input type="file" id="track-upload" class="hidden" accept="image/*"></label>
+                </div>
+                <div id="image-preview-container" class="mt-4 hidden bg-gray-700 rounded-lg overflow-hidden"><canvas id="upload-canvas"></canvas></div>
+                <div id="upload-finalize-button-container" class="hidden flex justify-center">
+                     <button onclick="openSaveModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-lg transition-transform duration-200 transform hover:scale-105">Finalize & Save Track</button>
+                </div>
+            </div>
+            
+            <!-- Saved Tracks Mode -->
+            <div id="saved-mode" class="hidden text-center space-y-4">
+                <p class="text-gray-400">Click on a track to load it into the editor.</p>
+                <div id="saved-tracks-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                    <!-- Saved tracks will be injected here -->
+                    <p id="loading-tracks-message" class="col-span-full text-gray-500">Loading saved tracks...</p>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <!-- Modals -->
+    <div id="main-straight-modal" class="modal fixed inset-0 bg-black bg-opacity-75 items-center justify-center p-4 z-50">
+        <div class="modal-content bg-gray-800 rounded-lg shadow-xl p-6 text-center max-w-sm w-full">
+            <h3 class="text-xl font-semibold text-white mb-2">Select Start/Finish Straight</h3>
+            <p class="text-gray-400 mb-6">We've highlighted potential straights in yellow. Please click on one to mark it as the main straight (it will turn green).</p>
+            <button id="confirm-straight-button" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-lg">Confirm & Continue</button>
+            <button id="close-straight-modal-button" class="ml-2 bg-gray-600 hover:bg-gray-500 text-white font-bold py-2 px-4 rounded-lg">Cancel</button>
+        </div>
+    </div>
+
+    <div id="save-track-modal" class="modal fixed inset-0 bg-black bg-opacity-75 items-center justify-center p-4 z-50">
+        <div class="modal-content bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-md">
+            <h3 class="text-xl font-semibold text-white mb-4">Save Your Track</h3>
+            <input type="text" id="track-name-input" placeholder="Enter track name..." class="w-full bg-gray-700 text-white rounded-md p-2 border border-gray-600 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <div class="mt-6 flex justify-end gap-3">
+                 <button onclick="document.getElementById('save-track-modal').style.display = 'none'" class="bg-gray-600 hover:bg-gray-500 text-white font-bold py-2 px-4 rounded-lg">Cancel</button>
+                 <button id="save-track-button" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="confirm-modal" class="modal fixed inset-0 bg-black bg-opacity-75 items-center justify-center p-4 z-50">
+        <div class="modal-content bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-sm">
+            <h3 id="confirm-modal-title" class="text-lg font-semibold text-white mb-4">Are you sure?</h3>
+            <p id="confirm-modal-text" class="text-gray-400 mb-6"></p>
+            <div class="flex justify-end gap-3">
+                 <button id="confirm-modal-cancel" class="bg-gray-600 hover:bg-gray-500 text-white font-bold py-2 px-4 rounded-lg">Cancel</button>
+                 <button id="confirm-modal-confirm" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="alert-modal" class="modal fixed inset-0 bg-black bg-opacity-75 items-center justify-center p-4 z-50">
+        <div class="modal-content bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-sm text-center">
+            <p id="alert-modal-text" class="text-gray-300 mb-6"></p>
+            <button id="alert-modal-ok" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-lg">OK</button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, addDoc, onSnapshot, collection, serverTimestamp, query, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- Firebase Setup ---
+        let db, auth, userId;
+        try {
+            const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+            const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+            
+            const app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
+            auth = getAuth(app);
+
+            onAuthStateChanged(auth, async (user) => {
+                if (user) {
+                    userId = user.uid;
+                    fetchSavedTracks();
+                } else {
+                    try {
+                        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                            await signInWithCustomToken(auth, __initial_auth_token);
+                        } else {
+                            await signInAnonymously(auth);
+                        }
+                    } catch (error) {
+                        console.error("Authentication failed:", error);
+                        userId = `anon-${crypto.randomUUID()}`;
+                        fetchSavedTracks(); 
+                    }
+                }
+            });
+        } catch (e) {
+            console.error("Firebase initialization failed. Using mock user.", e);
+            userId = `mock-user-${crypto.randomUUID()}`;
+            const loadingMsg = document.getElementById('loading-tracks-message');
+            if (loadingMsg) {
+                loadingMsg.textContent = 'Could not connect to database. Saving is disabled.';
+            }
+        }
+
+        const tabs = ['draw', 'presets', 'upload', 'saved'];
+        const modes = {
+            draw: document.getElementById('draw-mode'),
+            presets: document.getElementById('presets-mode'),
+            upload: document.getElementById('upload-mode'),
+            saved: document.getElementById('saved-mode'),
+        };
+        const tabButtons = {
+            draw: document.getElementById('tab-draw'),
+            presets: document.getElementById('tab-presets'),
+            upload: document.getElementById('tab-upload'),
+            saved: document.getElementById('tab-saved'),
+        };
+
+        window.currentTab = 'draw';
+
+        window.changeTab = function(tabName) {
+            if (window.currentTab === tabName) return;
+            Object.values(modes).forEach(mode => mode.classList.add('hidden'));
+            Object.values(tabButtons).forEach(button => button.classList.remove('tab-active', 'text-indigo-500'));
+            Object.values(tabButtons).forEach(button => button.classList.add('text-gray-400'));
+
+            modes[tabName].classList.remove('hidden');
+            tabButtons[tabName].classList.add('tab-active');
+            tabButtons[tabName].classList.remove('text-gray-400');
+            
+            window.currentTab = tabName;
+            
+            if(tabName === 'draw') initDrawCanvas();
+            if(tabName === 'presets') initPresetsCanvas();
+            if(tabName === 'upload') initUploadCanvas();
+        }
+
+        window.getMousePos = function(canvas, evt) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            const clientX = evt.clientX || (evt.touches && evt.touches[0].clientX);
+            const clientY = evt.clientY || (evt.touches && evt.touches[0].clientY);
+            return { x: (clientX - rect.left) * scaleX, y: (clientY - rect.top) * scaleY };
+        }
+
+        // --- Drawing Mode Logic ---
+        const drawCanvas = document.getElementById('draw-canvas');
+        const drawCtx = drawCanvas.getContext('2d');
+        let isDrawing = false;
+        let trackPoints = [];
+        let detectedStraights = [];
+        let selectingMainStraight = false;
+
+        function initDrawCanvas() {
+            const container = drawCanvas.parentElement;
+            drawCanvas.width = container.clientWidth;
+            drawCanvas.height = container.clientWidth * 0.6;
+            drawCtx.strokeStyle = '#FFFFFF';
+            drawCtx.lineWidth = 10;
+            drawCtx.lineCap = 'round';
+            drawCtx.lineJoin = 'round';
+            redrawTrack();
+        }
+        
+        function startDrawing(e) { e.preventDefault(); isDrawing = true; const pos = getMousePos(drawCanvas, e); trackPoints.push([pos]); }
+        function draw(e) { if (!isDrawing) return; e.preventDefault(); const pos = getMousePos(drawCanvas, e); trackPoints[trackPoints.length - 1].push(pos); redrawTrack(); }
+        function stopDrawing() { if (!isDrawing) return; isDrawing = false; if (trackPoints[trackPoints.length - 1] && trackPoints[trackPoints.length - 1].length < 2) { trackPoints.pop(); } }
+        
+        function redrawTrack() {
+            drawCtx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+            drawCtx.strokeStyle = '#FFFFFF';
+            drawCtx.lineWidth = 10;
+            trackPoints.forEach(path => { if (path.length < 2) return; drawCtx.beginPath(); drawCtx.moveTo(path[0].x, path[0].y); for (let i = 1; i < path.length; i++) { drawCtx.lineTo(path[i].x, path[i].y); } drawCtx.stroke(); });
+            if (detectedStraights.length > 0) {
+                 detectedStraights.forEach(straight => { drawCtx.beginPath(); drawCtx.moveTo(straight.start.x, straight.start.y); drawCtx.lineTo(straight.end.x, straight.end.y); drawCtx.strokeStyle = straight.isMain ? '#10B981' : '#F59E0B'; drawCtx.lineWidth = 12; drawCtx.stroke(); });
+            }
+        }
+        
+        function detectLongStraights(callback) {
+            detectedStraights = [];
+            const allPoints = trackPoints.flat();
+            if (allPoints.length < 20) { callback(); return; }
+            const minLength = drawCanvas.width * 0.2;
+            const tolerance = 5;
+            for (let i = 0; i < allPoints.length; i++) { for (let j = i + 10; j < allPoints.length; j++) { let isStraight = true; const p1 = allPoints[i]; const p2 = allPoints[j]; const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y); if (dist < minLength) continue; for (let k = i + 1; k < j; k++) { const pk = allPoints[k]; const d = Math.abs((p2.x - p1.x) * (p1.y - pk.y) - (p1.x - pk.x) * (p2.y - p1.y)) / dist; if (d > tolerance) { isStraight = false; break; } } if (isStraight) { detectedStraights.push({ start: p1, end: p2, isMain: false }); i = j; break; } } }
+            redrawTrack();
+            if (detectedStraights.length > 1) { document.getElementById('main-straight-modal').style.display = 'flex'; selectingMainStraight = true; } 
+            else { if (detectedStraights.length === 1) { detectedStraights[0].isMain = true; } callback(); }
+        }
+        
+        function selectMainStraight(e) {
+            if (!selectingMainStraight) return;
+            const pos = getMousePos(drawCanvas, e);
+            let selectedStraight = null, minDistance = Infinity;
+            detectedStraights.forEach(straight => { const { x, y } = pos; const { x: x1, y: y1 } = straight.start; const { x: x2, y: y2 } = straight.end; const lenSq = (x2 - x1) ** 2 + (y2 - y1) ** 2; if (lenSq === 0) return; let t = ((x - x1) * (x2 - x1) + (y - y1) * (y2 - y1)) / lenSq; t = Math.max(0, Math.min(1, t)); const projX = x1 + t * (x2 - x1); const projY = y1 + t * (y2 - y1); const dist = Math.hypot(x - projX, y - projY); if (dist < minDistance && dist < 20) { minDistance = dist; selectedStraight = straight; } });
+            if (selectedStraight) { detectedStraights.forEach(s => s.isMain = false); selectedStraight.isMain = true; redrawTrack(); }
+        }
+        
+        function clearDrawing() { trackPoints = []; detectedStraights = []; selectingMainStraight = false; redrawTrack(); }
+
+        // --- Preset Elements Logic ---
+        const presetsCanvas = document.getElementById('presets-canvas');
+        const presetsCtx = presetsCanvas.getContext('2d');
+        let trackElements = []; let selectedElement = null; let action = { type: null, element: null, offsetX: 0, offsetY: 0 };
+        const presetDefinitions = { 'straight-h': { draw: (ctx) => { const l=80; ctx.beginPath(); ctx.moveTo(-l/2,0); ctx.lineTo(l/2,0); ctx.stroke(); }, bounds: { w: 80, h: 12 } }, 'curve-90-right': { draw: (ctx) => { const r=30; ctx.beginPath(); ctx.arc(0,r,r,-Math.PI/2,0); ctx.stroke(); }, bounds: { w: 35, h: 35 } }, 'curve-90-left': { draw: (ctx) => { const r=30; ctx.beginPath(); ctx.arc(0,r,r,-Math.PI,-Math.PI/2); ctx.stroke(); }, bounds: { w: 35, h: 35 } }, 'chicane': { draw: (ctx) => { const l=60,h=15; ctx.beginPath(); ctx.moveTo(-l/2,-h/2); ctx.bezierCurveTo(-l/4,-h/2,-l/4,h/2,0,h/2); ctx.bezierCurveTo(l/4,h/2,l/4,-h/2,l/2,-h/2); ctx.stroke(); }, bounds: { w: 60, h: 20 } }, 'curve-hairpin': { draw: (ctx) => { const w=30,h=40; ctx.beginPath(); ctx.moveTo(-w/2,-h/2); ctx.lineTo(-w/2,h/2-w/2); ctx.arc(0,h/2-w/2,w/2,Math.PI,0,false); ctx.lineTo(w/2,-h/2); ctx.stroke(); }, bounds: { w: 35, h: 45 } } };
+        function initPresetsCanvas() { const c = presetsCanvas.parentElement; presetsCanvas.width = c.clientWidth; presetsCanvas.height = c.clientWidth * 0.6; drawPresetTrack(); }
+        document.querySelectorAll('.preset-btn').forEach(b => b.addEventListener('click', () => addPresetElement(b.dataset.type)));
+        function addPresetElement(type) { const el = {id:Date.now(), type, x:presetsCanvas.width/2, y:presetsCanvas.height/2, rotation:0}; trackElements.push(el); selectedElement = el; drawPresetTrack(); }
+        function drawPresetTrack() { presetsCtx.clearRect(0,0,presetsCanvas.width,presetsCanvas.height); trackElements.forEach(el => { presetsCtx.save(); presetsCtx.translate(el.x,el.y); presetsCtx.rotate(el.rotation*Math.PI/180); presetsCtx.strokeStyle=(selectedElement?.id===el.id)?'#4f46e5':'#FFFFFF'; presetsCtx.lineWidth=(selectedElement?.id===el.id)?10:8; presetsCtx.lineCap='round'; presetDefinitions[el.type].draw(presetsCtx); if(selectedElement?.id===el.id){ const b=presetDefinitions[el.type].bounds, o=20, r=6; presetsCtx.setLineDash([5,5]); presetsCtx.strokeStyle='#F59E0B'; presetsCtx.lineWidth=1; presetsCtx.strokeRect(-b.w/2-5,-b.h/2-5,b.w+10,b.h+10); presetsCtx.setLineDash([]); presetsCtx.beginPath(); presetsCtx.arc(b.w/2+o,0,r,0,2*Math.PI); presetsCtx.fillStyle='#F59E0B'; presetsCtx.fill(); } presetsCtx.restore(); }); document.getElementById('delete-preset-button').classList.toggle('hidden', !selectedElement); }
+        function getElementAtPos(mX, mY) { if (selectedElement) { const el=selectedElement, b=presetDefinitions[el.type].bounds, o=20,r=8, dx=mX-el.x, dy=mY-el.y, a=-el.rotation*Math.PI/180, lX=dx*Math.cos(a)-dy*Math.sin(a), lY=dx*Math.sin(a)+dy*Math.cos(a), hD=Math.hypot(lX-(b.w/2+o),lY); if (hD<r+5) return {element:el, type:'rotating'}; } for (let i=trackElements.length-1; i>=0; i--) { const el=trackElements[i], b=presetDefinitions[el.type].bounds, dx=mX-el.x, dy=mY-el.y, a=-el.rotation*Math.PI/180, lX=dx*Math.cos(a)-dy*Math.sin(a), lY=dx*Math.sin(a)+dy*Math.cos(a); if(Math.abs(lX)<b.w/2+5 && Math.abs(lY)<b.h/2+5) return {element:el, type:'dragging'}; } return {element:null, type:null}; }
+        function handlePresetMouseDown(e) { e.preventDefault(); const p=getMousePos(presetsCanvas,e), t=getElementAtPos(p.x,p.y); selectedElement=t.element; if(t.element){ action.type=t.type; action.element=t.element; action.offsetX=p.x-t.element.x; action.offsetY=p.y-t.element.y; } else { action.type=null; } drawPresetTrack(); }
+        function handlePresetMouseMove(e) { if (!action.type) return; e.preventDefault(); const p=getMousePos(presetsCanvas,e); if(action.type==='dragging'){ action.element.x=p.x-action.offsetX; action.element.y=p.y-action.offsetY; } else if(action.type==='rotating'){ const dx=p.x-action.element.x, dy=p.y-action.element.y; action.element.rotation=Math.atan2(dy,dx)*180/Math.PI; } drawPresetTrack(); }
+        function handlePresetMouseUp() { action.type=null; }
+        function clearPresets() { trackElements = []; selectedElement = null; drawPresetTrack(); }
+
+        // --- Upload Track Logic ---
+        const uploadInput = document.getElementById('track-upload'); const uploadCanvas = document.getElementById('upload-canvas'); const uploadCtx = uploadCanvas.getContext('2d');
+        let isImageUploaded = false;
+        function initUploadCanvas() { const c=uploadCanvas.parentElement; uploadCanvas.width=c.clientWidth; uploadCanvas.height=c.clientWidth*0.6; }
+        uploadInput.addEventListener('change', (e) => { const f=e.target.files[0]; if(f){ const r=new FileReader(); r.onload=function(ev){ const i=new Image(); i.onload=function(){ document.getElementById('image-preview-container').classList.remove('hidden'); document.getElementById('upload-finalize-button-container').classList.remove('hidden'); const c=uploadCanvas.parentElement; uploadCanvas.width=c.clientWidth; const aR=i.height/i.width; uploadCanvas.height=c.clientWidth*aR; uploadCtx.drawImage(i,0,0,uploadCanvas.width,uploadCanvas.height); isImageUploaded = true; }; i.src=ev.target.result; }; r.readAsDataURL(f); } });
+
+        // --- Save/Load Logic & Modals ---
+        let confirmResolve;
+        function showConfirm(text, title = "Are you sure?") {
+            return new Promise(resolve => {
+                confirmResolve = resolve;
+                const modal = document.getElementById('confirm-modal');
+                document.getElementById('confirm-modal-title').textContent = title;
+                document.getElementById('confirm-modal-text').textContent = text;
+                modal.style.display = 'flex';
+            });
+        }
+        function showAlert(text) {
+            document.getElementById('alert-modal-text').textContent = text;
+            document.getElementById('alert-modal').style.display = 'flex';
+        }
+        
+        window.openSaveModal = function() {
+            const saveModal = document.getElementById('save-track-modal');
+            if (window.currentTab === 'draw') {
+                detectLongStraights(() => {
+                    saveModal.style.display = 'flex';
+                });
+            } else {
+                saveModal.style.display = 'flex';
+            }
+        }
+        
+        async function saveCurrentTrack() {
+            const trackName = document.getElementById('track-name-input').value.trim();
+            if (!trackName) { showAlert('Please enter a name for your track.'); return; }
+            if (!userId || !db) { showAlert('Error: Not connected to database.'); return; }
+
+            // Prevent saving empty tracks
+            if (window.currentTab === 'draw' && trackPoints.flat().length < 2) {
+                showAlert('Your drawn track is empty!'); return;
+            }
+            if (window.currentTab === 'presets' && trackElements.length === 0) {
+                showAlert('Please add at least one preset element to the track.'); return;
+            }
+            if (window.currentTab === 'upload' && !isImageUploaded) {
+                showAlert('Please upload an image for your track.'); return;
+            }
+
+            let trackData = { name: trackName, mode: window.currentTab, createdAt: serverTimestamp() };
+            let tempCanvas = document.createElement('canvas');
+            let tempCtx = tempCanvas.getContext('2d');
+            tempCanvas.width = 200; tempCanvas.height = 120;
+            
+            try {
+                if (window.currentTab === 'draw') {
+                    trackData.points = JSON.stringify(trackPoints);
+                    trackData.straights = JSON.stringify(detectedStraights);
+                    tempCtx.drawImage(drawCanvas, 0, 0, tempCanvas.width, tempCanvas.height);
+                } else if (window.currentTab === 'presets') {
+                    trackData.elements = JSON.stringify(trackElements);
+                    tempCtx.drawImage(presetsCanvas, 0, 0, tempCanvas.width, tempCanvas.height);
+                } else if (window.currentTab === 'upload') {
+                    trackData.imageDataURL = uploadCanvas.toDataURL('image/webp', 0.8);
+                    tempCtx.drawImage(uploadCanvas, 0, 0, tempCanvas.width, tempCanvas.height);
+                }
+                trackData.thumbnail = tempCanvas.toDataURL('image/webp', 0.8);
+                
+                const collectionRef = collection(db, 'artifacts', typeof __app_id !== 'undefined' ? __app_id : 'default-app-id', 'users', userId, 'tracks');
+                await addDoc(collectionRef, trackData);
+
+                document.getElementById('save-track-modal').style.display = 'none';
+                document.getElementById('track-name-input').value = '';
+                changeTab('saved');
+
+            } catch (error) {
+                console.error("Error saving track:", error);
+                showAlert('There was an error saving your track.');
+            }
+        }
+
+        function fetchSavedTracks() {
+            if (!userId || !db) return;
+            const collectionRef = collection(db, 'artifacts', typeof __app_id !== 'undefined' ? __app_id : 'default-app-id', 'users', userId, 'tracks');
+            const q = query(collectionRef);
+            
+            onSnapshot(q, (querySnapshot) => {
+                const tracks = [];
+                querySnapshot.forEach((doc) => {
+                    tracks.push({ id: doc.id, ...doc.data() });
+                });
+                displaySavedTracks(tracks);
+            }, (error) => {
+                console.error("Error fetching tracks:", error);
+                 const grid = document.getElementById('saved-tracks-grid');
+                 grid.innerHTML = '<p class="col-span-full text-gray-500">Could not load saved tracks.</p>';
+            });
+        }
+        
+        function displaySavedTracks(tracks) {
+            const grid = document.getElementById('saved-tracks-grid');
+            grid.innerHTML = '';
+            
+            if (tracks.length === 0) {
+                const loadingMsg = document.createElement('p');
+                loadingMsg.id = 'loading-tracks-message';
+                loadingMsg.className = 'col-span-full text-gray-500';
+                loadingMsg.textContent = 'No saved tracks found. Create one!';
+                grid.appendChild(loadingMsg);
+                return;
+            }
+            
+            tracks.sort((a, b) => (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0));
+
+            tracks.forEach(track => {
+                const card = document.createElement('div');
+                card.className = 'track-card bg-gray-700 rounded-lg p-3 cursor-pointer flex flex-col';
+                card.innerHTML = `
+                    <img src="${track.thumbnail}" alt="${track.name}" class="w-full h-32 object-cover rounded-md mb-2 bg-gray-600">
+                    <h4 class="font-semibold text-white truncate flex-grow">${track.name}</h4>
+                    <div class="flex justify-between items-center mt-2">
+                        <span class="text-xs text-gray-400">${track.mode.charAt(0).toUpperCase() + track.mode.slice(1)}</span>
+                        <button class="delete-track-btn text-red-500 hover:text-red-400 text-xs font-semibold">DELETE</button>
+                    </div>
+                `;
+                card.querySelector('img').onclick = () => loadTrack(track);
+                card.querySelector('h4').onclick = () => loadTrack(track);
+                card.querySelector('.delete-track-btn').onclick = async (e) => {
+                    e.stopPropagation();
+                    if(await showConfirm(`Are you sure you want to delete "${track.name}"?`)) {
+                        try {
+                           const docRef = doc(db, 'artifacts', typeof __app_id !== 'undefined' ? __app_id : 'default-app-id', 'users', userId, 'tracks', track.id);
+                           await deleteDoc(docRef);
+                        } catch (err) {
+                           console.error("Error deleting track:", err);
+                           showAlert("Could not delete track.");
+                        }
+                    }
+                };
+                grid.appendChild(card);
+            });
+        }
+
+        function loadTrack(trackData) {
+            changeTab(trackData.mode);
+            if (trackData.mode === 'draw') {
+                trackPoints = JSON.parse(trackData.points || '[]');
+                detectedStraights = JSON.parse(trackData.straights || '[]');
+                redrawTrack();
+            } else if (trackData.mode === 'presets') {
+                trackElements = JSON.parse(trackData.elements || '[]');
+                selectedElement = null;
+                drawPresetTrack();
+            } else if (trackData.mode === 'upload') {
+                const img = new Image();
+                img.onload = function() {
+                    document.getElementById('image-preview-container').classList.remove('hidden');
+                    document.getElementById('upload-finalize-button-container').classList.remove('hidden');
+                    const container = uploadCanvas.parentElement;
+                    uploadCanvas.width = container.clientWidth;
+                    const aspectRatio = img.height / img.width;
+                    uploadCanvas.height = container.clientWidth * aspectRatio;
+                    uploadCtx.drawImage(img, 0, 0, uploadCanvas.width, uploadCanvas.height);
+                }
+                img.src = trackData.imageDataURL;
+            }
+        }
+
+        // --- Event Listeners ---
+        drawCanvas.addEventListener('mousedown', startDrawing); drawCanvas.addEventListener('mousemove', draw); drawCanvas.addEventListener('mouseup', stopDrawing); drawCanvas.addEventListener('mouseleave', stopDrawing); drawCanvas.addEventListener('touchstart', startDrawing); drawCanvas.addEventListener('touchmove', draw); drawCanvas.addEventListener('touchend', stopDrawing); drawCanvas.addEventListener('click', selectMainStraight);
+        document.getElementById('clear-draw-button').addEventListener('click', clearDrawing);
+        document.getElementById('close-straight-modal-button').addEventListener('click', () => { document.getElementById('main-straight-modal').style.display = 'none'; selectingMainStraight = false; });
+        document.getElementById('confirm-straight-button').addEventListener('click', () => { document.getElementById('main-straight-modal').style.display = 'none'; selectingMainStraight = false; document.getElementById('save-track-modal').style.display = 'flex'; });
+        presetsCanvas.addEventListener('mousedown', handlePresetMouseDown); presetsCanvas.addEventListener('mousemove', handlePresetMouseMove); presetsCanvas.addEventListener('mouseup', handlePresetMouseUp); presetsCanvas.addEventListener('mouseleave', handlePresetMouseUp); presetsCanvas.addEventListener('touchstart', handlePresetMouseDown, { passive: false }); presetsCanvas.addEventListener('touchmove', handlePresetMouseMove, { passive: false }); presetsCanvas.addEventListener('touchend', handlePresetMouseUp);
+        document.getElementById('clear-presets-button').addEventListener('click', clearPresets);
+        document.getElementById('delete-preset-button').addEventListener('click', () => { if (!selectedElement) return; trackElements = trackElements.filter(el => el.id !== selectedElement.id); selectedElement = null; drawPresetTrack(); });
+        document.getElementById('save-track-button').addEventListener('click', saveCurrentTrack);
+        
+        // Modal listeners
+        document.getElementById('confirm-modal-cancel').onclick = () => { document.getElementById('confirm-modal').style.display = 'none'; if (confirmResolve) confirmResolve(false); };
+        document.getElementById('confirm-modal-confirm').onclick = () => { document.getElementById('confirm-modal').style.display = 'none'; if (confirmResolve) confirmResolve(true); };
+        document.getElementById('alert-modal-ok').onclick = () => { document.getElementById('alert-modal').style.display = 'none'; };
+
+        // --- Initial setup ---
+        window.addEventListener('load', () => { initDrawCanvas(); initPresetsCanvas(); initUploadCanvas(); });
+        window.addEventListener('resize', () => { initDrawCanvas(); initPresetsCanvas(); if (uploadInput.files[0]) { uploadInput.dispatchEvent(new Event('change')); } });
+    </script>
+</body>
+</html>
+
+
+
