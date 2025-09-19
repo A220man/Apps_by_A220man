@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Model Plane Collectr</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Prosto+One&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Prosto One', sans-serif;
+            background-color: #111827; /* bg-gray-900 */
+        }
+        .modal {
+            display: none; /* Hidden by default */
+        }
+        .modal-content {
+            animation: fadeIn 0.3s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .plane-card {
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        }
+        .plane-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(79, 70, 229, 0.2), 0 4px 6px -2px rgba(79, 70, 229, 0.1);
+        }
+        /* Simple spinner */
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top: 4px solid #4f46e5;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+        }
+        .main-spinner {
+            border: 6px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top: 6px solid #4f46e5; /* indigo-600 */
+            width: 60px;
+            height: 60px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="text-gray-100">
+
+    <div class="container mx-auto p-4 sm:p-6 md:p-8 max-w-7xl">
+        <header class="text-center mb-8">
+            <h1 class="text-4xl sm:text-5xl font-bold text-white">Model Plane Collectr</h1>
+            <p class="text-gray-400 mt-2 text-lg">Your personal digital hangar.</p>
+        </header>
+
+        <div class="text-center mb-8">
+            <button id="add-model-btn" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-lg transition-transform duration-200 transform hover:scale-105 shadow-lg">
+                Add New Model
+            </button>
+        </div>
+
+        <!-- Collection Display Area -->
+        <main id="collection-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            <!-- Initial Loader -->
+            <div id="main-loader" class="col-span-full flex flex-col items-center justify-center py-20">
+                <div class="main-spinner"></div>
+                <p class="text-gray-500 mt-4">Loading your collection...</p>
+            </div>
+        </main>
+    </div>
+    
+    <!-- Add/Edit Model Modal -->
+    <div id="model-modal" class="modal fixed inset-0 bg-black bg-opacity-75 items-center justify-center p-4 z-50 overflow-auto">
+        <div class="modal-content bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-md my-8">
+            <h3 id="modal-title" class="text-2xl font-semibold text-white mb-6">Add New Model Plane</h3>
+            <form id="model-form" class="space-y-4">
+                <input type="hidden" id="model-id">
+
+                <!-- Image Identification Section -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Unsure of the details? Try this:</label>
+                    <div class="bg-gray-700 p-3 rounded-lg">
+                        <label for="image-upload" class="block text-sm font-medium text-gray-300 mb-1">1. Upload a photo</label>
+                        <input type="file" id="image-upload" accept="image/*" class="w-full text-sm text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-gray-600 file:text-white hover:file:bg-gray-500 cursor-pointer">
+                        <div id="image-preview-container" class="mt-3 hidden text-center">
+                            <img id="image-preview" src="#" alt="Image Preview" class="max-h-40 rounded-lg mx-auto"/>
+                        </div>
+                        <label class="block text-sm font-medium text-gray-300 mb-1 mt-3">2. Let AI identify it</label>
+                         <button type="button" id="identify-btn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-lg flex items-center justify-center gap-2" disabled>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-magic" viewBox="0 0 16 16"><path d="M9.5 2.672a.5.5 0 1 0 1 0V.843a.5.5 0 0 0-1 0v1.829Zm4.5.035A.5.5 0 0 0 13.293 2L12 3.293a.5.5 0 1 0 .707.707L14 2.707a.5.5 0 0 0 0-.707ZM7.293 4L8 3.293a.5.5 0 1 0-.707-.707L6.586 3.5a.5.5 0 0 0 0 .707l.707.707a.5.5 0 0 0 .707 0L7.293 4Zm-.636 5.879a.5.5 0 0 0 .707 0l.707-.707a.5.5 0 0 0 0-.707L7.364 8.5a.5.5 0 0 0-.707 0l-.707.707a.5.5 0 0 0 0 .707l.707.707Zm7.707.707a.5.5 0 0 0 0-.707L14 8.707a.5.5 0 0 0-.707 0l-.707.707a.5.5 0 0 0 0 .707l.707.707a.5.5 0 0 0 .707 0ZM1 8a.5.5 0 0 0 0 1h1.829a.5.5 0 1 0 0-1H1Zm1.829 4.472A.5.5 0 0 0 2 13.293L3.293 12a.5.5 0 1 0-.707-.707L2 12.586a.5.5 0 0 0 0 .707ZM11.5 13.5a.5.5 0 0 0 .5.5h1.829a.5.5 0 0 0 0-1H12a.5.5 0 0 0-.5.5Z M2 2.5a.5.5 0 0 0 .5-.5V.171a.5.5 0 0 0-1 0V2a.5.5 0 0 0 .5.5Z"/></svg>
+                            Identify from Image
+                        </button>
+                    </div>
+                    <div id="loading-spinner" class="hidden text-center py-3 flex items-center justify-center gap-2">
+                        <div class="spinner"></div>
+                        <span class="text-indigo-400">Identifying plane...</span>
+                    </div>
+                </div>
+                
+                <hr class="border-gray-600">
+                
+                <!-- Registration Find Section -->
+                 <div>
+                    <div class="bg-gray-700 p-3 rounded-lg">
+                        <label for="find-registration-input" class="block text-sm font-medium text-gray-300 mb-1">Or... Find by Registration</label>
+                        <input type="text" id="find-registration-input" placeholder="Enter Registration (e.g., G-CIVB)" class="w-full bg-gray-900 text-white rounded-md p-2 border border-gray-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 mb-2">
+                        <input type="text" id="find-brand-input" placeholder="Enter Brand for accuracy (e.g., GeminiJets)" class="w-full bg-gray-900 text-white rounded-md p-2 border border-gray-600 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                         <button type="button" id="find-reg-btn" class="w-full mt-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-lg flex items-center justify-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-search" viewBox="0 0 16 16"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/></svg>
+                            Find Registration
+                        </button>
+                    </div>
+                    <div id="reg-loading-spinner" class="hidden text-center py-3 flex items-center justify-center gap-2">
+                        <div class="spinner"></div>
+                        <span id="reg-loading-text" class="text-indigo-400">Searching for registration...</span>
+                    </div>
+                </div>
+
+                <hr class="border-gray-600">
+
+                <p class="text-center text-gray-400 text-sm">Or enter details manually</p>
+
+                <div>
+                    <label for="model-type" class="block text-sm font-medium text-gray-300 mb-1">Model Type</label>
+                    <input type="text" id="model-type" placeholder="e.g., Boeing 747-400" class="w-full bg-gray-700 text-white rounded-md p-2 border border-gray-600 focus:outline-none focus:ring-2 focus:ring-indigo-500" required>
+                </div>
+                <div>
+                    <label for="brand" class="block text-sm font-medium text-gray-300 mb-1">Brand</label>
+                    <input type="text" id="brand" placeholder="e.g., GeminiJets" class="w-full bg-gray-700 text-white rounded-md p-2 border border-gray-600 focus:outline-none focus:ring-2 focus:ring-indigo-500" required>
+                </div>
+                <div>
+                    <label for="airline" class="block text-sm font-medium text-gray-300 mb-1">Airline</label>
+                    <input type="text" id="airline" placeholder="e.g., British Airways" class="w-full bg-gray-700 text-white rounded-md p-2 border border-gray-600 focus:outline-none focus:ring-2 focus:ring-indigo-500" required>
+                </div>
+                <div>
+                    <label for="registration" class="block text-sm font-medium text-gray-300 mb-1">Registration</label>
+                    <input type="text" id="registration" placeholder="e.g., G-CIVB" class="w-full bg-gray-700 text-white rounded-md p-2 border border-gray-600 focus:outline-none focus:ring-2 focus:ring-indigo-500" required>
+                </div>
+                <div>
+                    <label for="scale" class="block text-sm font-medium text-gray-300 mb-1">Scale</label>
+                    <input type="text" id="scale" placeholder="e.g., 1:400" class="w-full bg-gray-700 text-white rounded-md p-2 border border-gray-600 focus:outline-none focus:ring-2 focus:ring-indigo-500" required>
+                </div>
+                <div class="mt-6 flex justify-end gap-3 pt-4">
+                     <button type="button" id="cancel-btn" class="bg-gray-600 hover:bg-gray-500 text-white font-bold py-2 px-4 rounded-lg">Cancel</button>
+                     <button type="submit" id="save-btn" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg">Save Model</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div id="confirm-modal" class="modal fixed inset-0 bg-black bg-opacity-75 items-center justify-center p-4 z-50">
+        <div class="modal-content bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-sm text-center">
+            <h3 class="text-lg font-semibold text-white mb-4">Are you sure?</h3>
+            <p id="confirm-modal-text" class="text-gray-400 mb-6"></p>
+            <div class="flex justify-center gap-4">
+                 <button id="confirm-modal-cancel" class="bg-gray-600 hover:bg-gray-500 text-white font-bold py-2 px-4 rounded-lg w-24">Cancel</button>
+                 <button id="confirm-modal-confirm" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg w-24">Delete</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Alert Modal -->
+    <div id="alert-modal" class="modal fixed inset-0 bg-black bg-opacity-75 items-center justify-center p-4 z-50">
+        <div class="modal-content bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-sm text-center">
+            <p id="alert-modal-text" class="text-gray-300 mb-6"></p>
+            <button id="alert-modal-ok" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-lg">OK</button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, addDoc, onSnapshot, collection, serverTimestamp, query, deleteDoc, updateDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- Firebase Setup ---
+        let db, auth, userId;
+        try {
+            const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+            const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+            
+            const app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
+            auth = getAuth(app);
+
+            onAuthStateChanged(auth, async (user) => {
+                if (user) {
+                    userId = user.uid;
+                    fetchPlanes();
+                } else {
+                    try {
+                        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                            await signInWithCustomToken(auth, __initial_auth_token);
+                        } else {
+                            await signInAnonymously(auth);
+                        }
+                    } catch (error) {
+                        console.error("Authentication failed:", error);
+                        userId = `anon-${crypto.randomUUID()}`;
+                        fetchPlanes();
+                    }
+                }
+            });
+        } catch (e) {
+            console.error("Firebase initialization failed. Using mock user.", e);
+            userId = `mock-user-${crypto.randomUUID()}`;
+            const loadingMsg = document.getElementById('loading-message');
+            if (loadingMsg) {
+                loadingMsg.textContent = 'Could not connect to database. Viewing and saving are disabled.';
+            }
+        }
+
+        // --- DOM Elements ---
+        const addModelBtn = document.getElementById('add-model-btn');
+        const modelModal = document.getElementById('model-modal');
+        const modelForm = document.getElementById('model-form');
+        const cancelBtn = document.getElementById('cancel-btn');
+        const collectionGrid = document.getElementById('collection-grid');
+        const confirmModal = document.getElementById('confirm-modal');
+        const alertModal = document.getElementById('alert-modal');
+        // Image search elements
+        const imageUpload = document.getElementById('image-upload');
+        const identifyBtn = document.getElementById('identify-btn');
+        const imagePreviewContainer = document.getElementById('image-preview-container');
+        const imagePreview = document.getElementById('image-preview');
+        const loadingSpinner = document.getElementById('loading-spinner');
+        // Registration find elements
+        const findRegBtn = document.getElementById('find-reg-btn');
+        const findRegistrationInput = document.getElementById('find-registration-input');
+        const findBrandInput = document.getElementById('find-brand-input');
+        const regLoadingSpinner = document.getElementById('reg-loading-spinner');
+        const regLoadingText = document.getElementById('reg-loading-text');
+        
+        // --- Modal & Alert Logic ---
+        function showAlert(message) {
+            document.getElementById('alert-modal-text').textContent = message;
+            alertModal.style.display = 'flex';
+        }
+        document.getElementById('alert-modal-ok').onclick = () => alertModal.style.display = 'none';
+
+        function openModal() {
+            modelForm.reset();
+            document.getElementById('model-id').value = '';
+            document.getElementById('modal-title').textContent = 'Add New Model Plane';
+            document.getElementById('save-btn').textContent = 'Save Model';
+            imagePreviewContainer.classList.add('hidden');
+            imageUpload.value = '';
+            identifyBtn.disabled = true;
+            modelModal.style.display = 'flex';
+        }
+
+        function openEditModal(plane) {
+            modelForm.reset();
+            document.getElementById('model-id').value = plane.id;
+            document.getElementById('modal-title').textContent = 'Edit Model Plane';
+            document.getElementById('save-btn').textContent = 'Update Model';
+            
+            document.getElementById('model-type').value = plane.type;
+            document.getElementById('brand').value = plane.brand;
+            document.getElementById('airline').value = plane.airline;
+            document.getElementById('registration').value = plane.registration;
+            document.getElementById('scale').value = plane.scale;
+
+            imagePreviewContainer.classList.add('hidden');
+            imageUpload.value = '';
+            identifyBtn.disabled = true;
+
+            modelModal.style.display = 'flex';
+        }
+
+        function closeModal() {
+            modelModal.style.display = 'none';
+        }
+
+        addModelBtn.addEventListener('click', openModal);
+        cancelBtn.addEventListener('click', closeModal);
+        window.addEventListener('click', (e) => {
+            if (e.target === modelModal) closeModal();
+        });
+
+        // --- Image Identification Logic ---
+        imageUpload.addEventListener('change', () => {
+            const file = imageUpload.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    imagePreview.src = e.target.result;
+                    imagePreviewContainer.classList.remove('hidden');
+                    identifyBtn.disabled = false;
+                }
+                reader.readAsDataURL(file);
+            } else {
+                imagePreviewContainer.classList.add('hidden');
+                identifyBtn.disabled = true;
+            }
+        });
+
+        identifyBtn.addEventListener('click', async () => {
+            const file = imageUpload.files[0];
+            if (!file) {
+                showAlert("Please select an image first.");
+                return;
+            }
+
+            loadingSpinner.classList.remove('hidden');
+            identifyBtn.disabled = true;
+
+            try {
+                const base64ImageData = await fileToBase64(file);
+                
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+                
+                const prompt = `Analyze this image of a model airplane. Identify its specific model type (e.g., 'Boeing 747-400'), brand (e.g., 'GeminiJets'), airline (e.g., 'British Airways'), and registration (e.g., 'G-CIVB'). If the scale is visible or can be inferred, provide it (e.g., '1:400'). Structure your response as a JSON object with the keys "type", "brand", "airline", "registration", and "scale". If a piece of information cannot be identified, set its value to an empty string.`;
+
+                const payload = {
+                    contents: [{
+                        parts: [
+                            { text: prompt },
+                            { inlineData: { mimeType: file.type, data: base64ImageData } }
+                        ]
+                    }],
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "OBJECT",
+                            properties: {
+                                "type": { "type": "STRING" },
+                                "brand": { "type": "STRING" },
+                                "airline": { "type": "STRING" },
+                                "registration": { "type": "STRING" },
+                                "scale": { "type": "STRING" }
+                            }
+                        }
+                    }
+                };
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    let errorBody = `API request failed with status ${response.status}`;
+                    try {
+                        const errorData = await response.json();
+                        errorBody = errorData.error?.message || JSON.stringify(errorData);
+                    } catch (e) {
+                        // Could not parse JSON body, stick with original error
+                    }
+                    throw new Error(errorBody);
+                }
+
+                const result = await response.json();
+                const jsonText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+                
+                if (jsonText) {
+                    const planeData = JSON.parse(jsonText);
+                    document.getElementById('model-type').value = planeData.type || '';
+                    document.getElementById('brand').value = planeData.brand || '';
+                    document.getElementById('airline').value = planeData.airline || '';
+                    document.getElementById('registration').value = planeData.registration || '';
+                    document.getElementById('scale').value = planeData.scale || '';
+                    showAlert("Details identified and filled in!");
+                } else {
+                    throw new Error("Could not identify details from the image.");
+                }
+
+            } catch (error) {
+                console.error("Error identifying image:", error);
+                showAlert("Sorry, we couldn't identify the plane from that image. Please enter the details manually.");
+            } finally {
+                loadingSpinner.classList.add('hidden');
+                identifyBtn.disabled = false;
+            }
+        });
+
+        // --- Registration Find Logic ---
+        findRegBtn.addEventListener('click', async () => {
+            const registration = findRegistrationInput.value.trim();
+            const brand = findBrandInput.value.trim();
+
+            if (!registration || !brand) {
+                showAlert("Please enter both a registration and a brand to search.");
+                return;
+            }
+
+            regLoadingSpinner.classList.remove('hidden');
+            findRegBtn.disabled = true;
+            regLoadingText.textContent = "Searching for model...";
+
+            const searchForPlane = async (prompt) => {
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+                const payload = {
+                    contents: [{ parts: [{ text: prompt }] }],
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "OBJECT",
+                            properties: {
+                                "type": { "type": "STRING" },
+                                "airline": { "type": "STRING" },
+                                "scale": { "type": "STRING" }
+                            }
+                        }
+                    }
+                };
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!response.ok) {
+                    let errorBody = `API request failed with status ${response.status}`;
+                    try {
+                        const errorData = await response.json();
+                        errorBody = errorData.error?.message || JSON.stringify(errorData);
+                    } catch (e) {
+                        // Could not parse JSON body, stick with original error
+                    }
+                    throw new Error(errorBody);
+                }
+                const result = await response.json();
+                const jsonText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+                return jsonText ? JSON.parse(jsonText) : null;
+            };
+
+            try {
+                const searchPrompt = `You are a world-class aviation data expert. Your task is to identify a model airplane based on its registration and brand, and you must be extremely precise to avoid AI hallucinations. The user has provided the registration: "${registration}" and the brand: "${brand}".
+
+Follow this exact, non-negotiable, step-by-step verification process:
+1.  **Identify the Real Aircraft:** First, access your most accurate internal fleet data to identify the specific, real-world aircraft associated with the registration "${registration}". Determine its exact aircraft type and operating airline.
+2.  **Verify Brand Production:** Second, independently verify if the model manufacturer "${brand}" has ever produced a model of the *exact* aircraft type and airline combination you identified in step 1.
+3.  **Synthesize and Judge:** If and only if you find a confirmed match in step 2, provide the verified 'model type', 'airline', and a common 'scale' for that model.
+4.  **Mandatory Failure Condition:** If you cannot find a model made by "${brand}" that is an exact match to the real-world aircraft, YOU MUST FAIL THE SEARCH. Do not guess. Do not provide details for the real aircraft if a model by that brand doesn't exist.
+5.  **JSON Output:** Return your findings as a JSON object with keys "type", "airline", and "scale". On failure, return a JSON object with empty strings for all values.
+
+Examples:
+- Input: "HS-XBA", "Herpa". Correct Output: {"type": "Boeing 777-200", "airline": "NokScoot", "scale": "1:500"}
+- Input: "C-FZWS", "GeminiJets". Correct Output: {"type": "Boeing 737 MAX 8", "airline": "WestJet", "scale": "1:400"}
+- Input: "C-FZWS", "NG Models". This is a failure because NG Models does not make this specific model. Correct Output: {"type": "", "airline": "", "scale": ""}`;
+                
+                const planeData = await searchForPlane(searchPrompt);
+
+                if (planeData && planeData.type && planeData.scale) {
+                    document.getElementById('model-type').value = planeData.type;
+                    document.getElementById('brand').value = brand;
+                    document.getElementById('airline').value = planeData.airline || '';
+                    document.getElementById('registration').value = registration;
+                    document.getElementById('scale').value = planeData.scale;
+                    showAlert("Details found and filled in!");
+                } else {
+                    showAlert("Search complete. Could not find a model matching that exact registration and brand. Please try entering the details manually.");
+                }
+
+            } catch (error) {
+                console.error("Error finding registration:", error);
+                showAlert("Sorry, an error occurred while searching. Please enter the details manually.");
+            } finally {
+                regLoadingSpinner.classList.add('hidden');
+                findRegBtn.disabled = false;
+            }
+        });
+
+
+        const fileToBase64 = file => new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = () => resolve(reader.result.split(',')[1]);
+            reader.onerror = error => reject(error);
+        });
+
+        // --- Data Handling ---
+        modelForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!userId || !db) {
+                showAlert('Cannot save: Not connected to the database.');
+                return;
+            }
+
+            const modelId = document.getElementById('model-id').value;
+
+            const planeData = {
+                type: document.getElementById('model-type').value,
+                brand: document.getElementById('brand').value,
+                airline: document.getElementById('airline').value,
+                registration: document.getElementById('registration').value,
+                scale: document.getElementById('scale').value,
+            };
+
+            try {
+                const collectionRef = collection(db, 'artifacts', typeof __app_id !== 'undefined' ? __app_id : 'default-app-id', 'users', userId, 'planes');
+                if (modelId) {
+                    // Update existing document
+                    const docRef = doc(collectionRef, modelId);
+                    await updateDoc(docRef, planeData);
+                } else {
+                    // Add new document
+                    planeData.createdAt = serverTimestamp();
+                    await addDoc(collectionRef, planeData);
+                }
+                closeModal();
+            } catch (error) {
+                console.error("Error saving model:", error);
+                showAlert("There was an error saving your model plane.");
+            }
+        });
+
+        function fetchPlanes() {
+            if (!userId || !db) return;
+            const collectionRef = collection(db, 'artifacts', typeof __app_id !== 'undefined' ? __app_id : 'default-app-id', 'users', userId, 'planes');
+            const q = query(collectionRef);
+            
+            onSnapshot(q, (querySnapshot) => {
+                const planes = [];
+                querySnapshot.forEach((doc) => {
+                    planes.push({ id: doc.id, ...doc.data() });
+                });
+                displayPlanes(planes);
+            }, (error) => {
+                console.error("Error fetching planes:", error);
+                collectionGrid.innerHTML = '<p class="col-span-full text-center text-red-500">Could not load your collection.</p>';
+            });
+        }
+
+        function displayPlanes(planes) {
+            collectionGrid.innerHTML = '';
+            if (planes.length === 0) {
+                collectionGrid.innerHTML = '<p class="col-span-full text-center text-gray-500 text-xl">Your collection is empty. Add a model to get started!</p>';
+                return;
+            }
+            
+            planes.sort((a, b) => (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0));
+
+            planes.forEach(plane => {
+                const card = document.createElement('div');
+                card.className = 'plane-card bg-gray-800 rounded-lg p-4 flex flex-col shadow-md';
+                
+                const searchQuery = encodeURIComponent(`${plane.brand} ${plane.airline} ${plane.type} ${plane.registration} ${plane.scale}`);
+                const searchUrl = `https://www.google.com/search?q=${searchQuery}`;
+
+                card.innerHTML = `
+                    <div class="flex-grow">
+                        <h4 class="font-bold text-lg text-white truncate">${plane.type}</h4>
+                        <p class="text-sm text-indigo-300">${plane.brand}</p>
+                        <p class="text-sm text-gray-400">${plane.airline}</p>
+                        <div class="mt-3 text-gray-300 space-y-1 text-sm">
+                            <p><span class="font-semibold">Registration:</span> ${plane.registration}</p>
+                            <p><span class="font-semibold">Scale:</span> ${plane.scale}</p>
+                        </div>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-gray-700 flex justify-between items-center">
+                        <a href="${searchUrl}" target="_blank" rel="noopener noreferrer" class="text-yellow-500 hover:text-yellow-400 text-sm font-semibold">Find on website</a>
+                        <div>
+                            <button class="edit-btn text-blue-400 hover:text-blue-300 text-sm font-semibold mr-4" data-plane='${JSON.stringify(plane)}'>EDIT</button>
+                            <button class="delete-btn text-red-500 hover:text-red-400 text-sm font-semibold" data-id="${plane.id}" data-type="${plane.type}">DELETE</button>
+                        </div>
+                    </div>
+                `;
+                collectionGrid.appendChild(card);
+            });
+            
+            document.querySelectorAll('.edit-btn').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    const planeData = JSON.parse(e.currentTarget.dataset.plane);
+                    openEditModal(planeData);
+                });
+            });
+
+            document.querySelectorAll('.delete-btn').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    const id = e.target.dataset.id;
+                    const type = e.target.dataset.type;
+                    showDeleteConfirm(id, type);
+                });
+            });
+        }
+        
+        let deleteConfirmResolve;
+        function showDeleteConfirm(id, type) {
+            deleteConfirmResolve = { id };
+            document.getElementById('confirm-modal-text').textContent = `Are you sure you want to delete the ${type}?`;
+            confirmModal.style.display = 'flex';
+        }
+
+        document.getElementById('confirm-modal-cancel').onclick = () => {
+            confirmModal.style.display = 'none';
+        };
+
+        document.getElementById('confirm-modal-confirm').onclick = async () => {
+            if (deleteConfirmResolve) {
+                try {
+                    const docRef = doc(db, 'artifacts', typeof __app_id !== 'undefined' ? __app_id : 'default-app-id', 'users', userId, 'planes', deleteConfirmResolve.id);
+                    await deleteDoc(docRef);
+                } catch (err) {
+                    console.error("Error deleting plane:", err);
+                    showAlert("Could not delete plane model.");
+                }
+            }
+            confirmModal.style.display = 'none';
+        };
+
+    </script>
+</body>
+</html>
+
+
+
+
